@@ -486,6 +486,16 @@ class AdvancedInstall(unittest.TestCase):
         self.assertEqual(self.read(self.mcp)["mcpServers"], {"qmd": {"command": "qmd", "args": ["mcp"]}})
         self.assertEqual(self.state()["level"], "keyword")
 
+    def test_missing_ensurepip_names_the_package_and_keeps_keyword_search(self):
+        self.env["FAKE_VENV_NO_ENSUREPIP"] = "1"
+        out = self.install("--with-search", "advanced")
+        self.assertIn("sudo apt install python3.12-venv", out)
+        self.assertIn("then re-run with --with-search advanced", out)
+        self.assertFalse(os.path.exists(self.venv))
+        self.assertEqual(self.read(self.mcp)["mcpServers"], {"qmd": {"command": "qmd", "args": ["mcp"]}})
+        self.assertEqual(self.state()["level"], "keyword")
+        self.assertFalse(any(c[:2] == ["-m", "pip"] for c in self.python_calls()))
+
     def test_without_npm_advanced_still_installs_and_doctor_warns_about_qmd(self):
         self.fake.remove("npm")
         out = self.install("--with-search", "advanced")
