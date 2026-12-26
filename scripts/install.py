@@ -523,8 +523,16 @@ def setup_advanced(vault, mcp_path, vpath, images, env_prefix):
             r = subprocess.run([creator, "-m", "venv", vdir], capture_output=True, text=True,
                                encoding="utf-8", errors="replace")
             if r.returncode != 0 or not os.path.isfile(vpy):
-                why = (r.stderr or r.stdout).strip().splitlines()[-1:] or ["no python in it afterwards"]
-                say("!", f"could not create {vdir.replace(HOME, '~')} ({why[0][:160]}). Advanced search was skipped.")
+                output = f"{r.stderr}\n{r.stdout}"
+                if re.search(r"ensurepip is not\s+available", output, re.IGNORECASE):
+                    match = re.search(r"\bapt(?:-get)?\s+install\s+(python3(?:\.\d+)?-venv)\b", output)
+                    package = match.group(1) if match else "python3-venv"
+                    say("!", f"could not create {vdir.replace(HOME, '~')}: ensurepip is not available. "
+                             f"Install it with sudo apt install {package}, then re-run with "
+                             "--with-search advanced. Advanced search was skipped.")
+                else:
+                    why = (r.stderr or r.stdout).strip().splitlines()[-1:] or ["no python in it afterwards"]
+                    say("!", f"could not create {vdir.replace(HOME, '~')} ({why[0][:160]}). Advanced search was skipped.")
                 return None
             created = True
             say("+", f"created the Python environment {vdir.replace(HOME, '~')}")
